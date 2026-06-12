@@ -1,0 +1,14 @@
+{
+  "name": "NOON · JARVIS",
+  "short_name": "JARVIS",
+  "description": "Interfaz de voz de NOON — tu segundo cerebro y Life OS.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#02060a",
+  "theme_color": "#00e5ff",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

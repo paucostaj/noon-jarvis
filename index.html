@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<title>NOON · JARVIS</title>
+
+<!-- PWA / pantalla de inicio iPhone -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="JARVIS" />
+<meta name="theme-color" content="#00e5ff" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon.png" />
+
+<style>
+  :root{
+    --cyan:#00e5ff;
+    --cyan-dim:#0a6b78;
+    --bg:#02060a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;}
+  body{
+    background:radial-gradient(circle at 50% 38%, #061722 0%, #02060a 60%, #000 100%);
+    color:var(--cyan);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:space-between;
+    min-height:100dvh;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    text-align:center;user-select:none;
+  }
+
+  /* ---- Reja HUD de fondo ---- */
+  .grid{
+    position:fixed;inset:0;z-index:0;opacity:.10;pointer-events:none;
+    background-image:linear-gradient(var(--cyan) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--cyan) 1px,transparent 1px);
+    background-size:42px 42px;
+    mask-image:radial-gradient(circle at 50% 40%,#000 0%,transparent 75%);
+    -webkit-mask-image:radial-gradient(circle at 50% 40%,#000 0%,transparent 75%);
+  }
+
+  /* ---- Cabecera: hora / fecha ---- */
+  header{z-index:2;width:100%;padding:26px 22px 0;display:flex;justify-content:space-between;align-items:flex-start;font-variant-numeric:tabular-nums;}
+  .clock{font-size:32px;font-weight:200;letter-spacing:2px;text-shadow:0 0 18px rgba(0,229,255,.6);}
+  .date{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--cyan-dim);margin-top:4px;}
+  .sysline{font-size:10px;letter-spacing:2px;text-align:right;color:var(--cyan-dim);line-height:1.6;}
+  .sysline b{color:var(--cyan);font-weight:500;}
+
+  /* ---- Núcleo de arco ---- */
+  .core-wrap{z-index:2;position:relative;display:flex;align-items:center;justify-content:center;flex:1;width:100%;}
+  .reactor{position:relative;width:min(74vw,320px);height:min(74vw,320px);display:flex;align-items:center;justify-content:center;}
+  .ring{position:absolute;border-radius:50%;border:1px solid rgba(0,229,255,.35);box-shadow:0 0 22px rgba(0,229,255,.15) inset,0 0 18px rgba(0,229,255,.12);}
+  .r1{inset:0;border-style:dashed;animation:spin 14s linear infinite;}
+  .r2{inset:13%;border-width:2px;border-color:rgba(0,229,255,.55);animation:spin 9s linear infinite reverse;}
+  .r3{inset:27%;border-style:dotted;animation:spin 22s linear infinite;}
+  .ticks{position:absolute;inset:6%;border-radius:50%;
+    background:repeating-conic-gradient(from 0deg, rgba(0,229,255,.5) 0 1deg, transparent 1deg 9deg);
+    -webkit-mask:radial-gradient(circle, transparent 60%, #000 61%, #000 66%, transparent 67%);
+    mask:radial-gradient(circle, transparent 60%, #000 61%, #000 66%, transparent 67%);
+    animation:spin 40s linear infinite;}
+  .core{
+    width:42%;height:42%;border-radius:50%;
+    background:radial-gradient(circle at 50% 45%, #d8fbff 0%, var(--cyan) 35%, #007a8a 70%, #003640 100%);
+    box-shadow:0 0 50px 8px rgba(0,229,255,.6),0 0 120px 20px rgba(0,229,255,.25);
+    animation:pulse 3.2s ease-in-out infinite;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .core span{color:#02141a;font-weight:700;font-size:clamp(20px,7vw,34px);letter-spacing:2px;text-shadow:0 0 6px rgba(255,255,255,.6);}
+  .listening .core{animation:pulseFast 1s ease-in-out infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+  @keyframes pulseFast{0%,100%{transform:scale(1);box-shadow:0 0 50px 8px rgba(0,229,255,.6),0 0 120px 20px rgba(0,229,255,.25);}50%{transform:scale(1.12);box-shadow:0 0 70px 14px rgba(0,229,255,.9),0 0 160px 30px rgba(0,229,255,.4);}}
+
+  /* ---- Estado / transcripción ---- */
+  .status{z-index:2;min-height:42px;font-size:13px;letter-spacing:1px;color:#bfeeff;padding:0 26px;text-shadow:0 0 10px rgba(0,229,255,.4);}
+  .status .muted{color:var(--cyan-dim);}
+
+  /* ---- Botones ---- */
+  .actions{z-index:2;width:100%;max-width:440px;padding:0 20px 14px;display:flex;flex-direction:column;gap:12px;}
+  .btn{
+    appearance:none;border:1px solid rgba(0,229,255,.4);border-radius:14px;
+    background:linear-gradient(180deg, rgba(0,229,255,.10), rgba(0,229,255,.02));
+    color:var(--cyan);font-size:15px;font-weight:600;letter-spacing:1.5px;
+    padding:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 0 18px rgba(0,229,255,.12),0 0 1px rgba(0,229,255,.6) inset;
+    transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .btn:active{transform:scale(.97);box-shadow:0 0 28px rgba(0,229,255,.4);}
+  .btn.primary{background:linear-gradient(180deg, rgba(0,229,255,.28), rgba(0,229,255,.08));border-color:var(--cyan);}
+  .btn small{display:block;font-size:10px;letter-spacing:1px;color:var(--cyan-dim);font-weight:400;margin-top:3px;text-transform:uppercase;}
+  .row{display:flex;gap:12px;}
+  .row .btn{flex:1;}
+  .footer{z-index:2;font-size:9px;letter-spacing:3px;color:var(--cyan-dim);text-transform:uppercase;padding-bottom:10px;}
+
+  /* ---- Secuencia de arranque ---- */
+  #boot{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity .8s ease;font-size:13px;letter-spacing:2px;}
+  #boot .bline{opacity:0;color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.5);}
+  #boot .ok{color:#7CFC9A;}
+  #boot.hide{opacity:0;pointer-events:none;}
+  .blink::after{content:"_";animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+
+  <!-- Arranque -->
+  <div id="boot">
+    <div class="bline" data-d="100">› INICIALIZANDO NOON OS…</div>
+    <div class="bline" data-d="700">› MONTANDO BÓVEDA · 16 MÓDULOS</div>
+    <div class="bline" data-d="1300">› CARGANDO MEMORIA · GRAFO DE RELACIONES</div>
+    <div class="bline" data-d="1900">› CONEXIÓN CLAUDE · OK</div>
+    <div class="bline ok" data-d="2500">✦ JARVIS EN LÍNEA</div>
+    <div class="bline blink" data-d="3100" style="color:#7CFC9A">PULSA PARA ACTIVAR</div>
+  </div>
+
+  <header>
+    <div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date">—</div>
+    </div>
+    <div class="sysline">
+      NOON OS <b>v1</b><br/>
+      BÓVEDA <b>ONLINE</b><br/>
+      VOZ <b id="voiceState">LISTA</b>
+    </div>
+  </header>
+
+  <div class="core-wrap">
+    <div class="reactor" id="reactor">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+      <div class="ticks"></div>
+      <div class="core"><span>NOON</span></div>
+    </div>
+  </div>
+
+  <div class="status" id="status">Toca el núcleo para hablar con JARVIS.</div>
+
+  <div class="actions">
+    <button class="btn primary" id="talk">
+      HABLAR CON JARVIS
+      <small>pregunta · briefing · ejecuta sobre tu bóveda</small>
+    </button>
+    <div class="row">
+      <button class="btn" id="briefing">BRIEFING<small>el día de hoy</small></button>
+      <button class="btn" id="capture">CAPTURA<small>soltar idea</small></button>
+    </div>
+  </div>
+
+  <div class="footer">NOON · SEGUNDO CEREBRO · LIFE OS</div>
+
+<script>
+  // URL de la sesión real de JARVIS (Claude Code conectado a la bóveda NOON)
+  const JARVIS_URL = "https://claude.ai/code";
+
+  /* ---------- Reloj ---------- */
+  const meses=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+  const dias=["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"];
+  function tick(){
+    const n=new Date();
+    document.getElementById("clock").textContent=
+      String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");
+    document.getElementById("date").textContent=
+      dias[n.getDay()]+" "+n.getDate()+" "+meses[n.getMonth()]+" "+n.getFullYear();
+  }
+  tick(); setInterval(tick,1000*15);
+
+  /* ---------- Voz (saludo) ---------- */
+  function saludo(){
+    const h=new Date().getHours();
+    if(h<6)  return "Buenas noches, Pau. JARVIS en línea.";
+    if(h<14) return "Buenos días, Pau. JARVIS a tu disposición.";
+    if(h<21) return "Buenas tardes, Pau. ¿En qué puedo ayudarte?";
+    return "Buenas noches, Pau. Aquí JARVIS.";
+  }
+  let saludado=false;
+  function hablar(texto){
+    try{
+      const u=new SpeechSynthesisUtterance(texto);
+      u.lang="es-ES"; u.rate=1; u.pitch=.9;
+      const v=speechSynthesis.getVoices().find(x=>/es(-|_)/i.test(x.lang));
+      if(v) u.voice=v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---------- Reconocimiento de voz (si el navegador lo soporta) ---------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const reactor=document.getElementById("reactor");
+  const status=document.getElementById("status");
+  let escuchando=false, rec=null;
+
+  function irAJarvis(extra){
+    // pasa la pregunta dictada como contexto en la URL (la lee la sesión)
+    let url=JARVIS_URL;
+    if(extra) url+= (url.includes("?")?"&":"?")+"q="+encodeURIComponent(extra);
+    window.location.href=url;
+  }
+
+  function activarVoz(){
+    if(!saludado){ saludado=true; hablar(saludo()); }
+    if(!SR){
+      status.innerHTML='El navegador no escucha aquí. <span class="muted">Abriendo JARVIS, dicta con el micro del teclado…</span>';
+      setTimeout(()=>irAJarvis(),1400);
+      return;
+    }
+    if(escuchando){ rec && rec.stop(); return; }
+    rec=new SR(); rec.lang="es-ES"; rec.interimResults=true; rec.maxAlternatives=1;
+    let texto="";
+    rec.onstart=()=>{escuchando=true;reactor.parentElement.classList.add("listening");document.getElementById("voiceState").textContent="ESCUCHANDO";status.textContent="Escuchando…";};
+    rec.onresult=(e)=>{texto=Array.from(e.results).map(r=>r[0].transcript).join("");status.innerHTML='“'+texto+'”';};
+    rec.onerror=()=>{status.innerHTML='No te oí bien. <span class="muted">Abriendo JARVIS…</span>';setTimeout(()=>irAJarvis(),1200);};
+    rec.onend=()=>{escuchando=false;reactor.parentElement.classList.remove("listening");document.getElementById("voiceState").textContent="LISTA";if(texto.trim()){status.textContent="Conectando con JARVIS…";setTimeout(()=>irAJarvis(texto.trim()),700);}};
+    rec.start();
+  }
+
+  reactor.addEventListener("click",activarVoz);
+  document.getElementById("talk").addEventListener("click",()=>{if(!saludado){saludado=true;hablar(saludo());}irAJarvis();});
+  document.getElementById("briefing").addEventListener("click",()=>{if(!saludado){saludado=true;hablar("Preparando tu briefing.");}irAJarvis("dame el briefing");});
+  document.getElementById("capture").addEventListener("click",()=>irAJarvis("apunta esto en Captura Rápida:"));
+
+  /* ---------- Secuencia de arranque ---------- */
+  const boot=document.getElementById("boot");
+  document.querySelectorAll("#boot .bline").forEach(el=>{
+    setTimeout(()=>{el.style.transition="opacity .4s ease";el.style.opacity=1;},+el.dataset.d);
+  });
+  function arrancar(){
+    boot.classList.add("hide");
+    setTimeout(()=>boot.remove(),900);
+    if(!saludado){saludado=true;hablar(saludo());}
+  }
+  // requiere un toque (iOS exige gesto para hablar)
+  boot.addEventListener("click",()=>{ if(+getComputedStyle(document.querySelector('#boot .blink')).opacity>0||true) arrancar(); });
+  // por si tarda, fija el listener al final del arranque
+  setTimeout(()=>boot.addEventListener("click",arrancar),3100);
+</script>
+</body>
+</html>
